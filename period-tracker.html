@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bloomcycle — Period &amp; Cycle Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --cream:#FBF6F1;
+  --cream-deep:#F5EBE2;
+  --card:#FFFFFF;
+  --rose:#E8A9AE;
+  --rose-deep:#C97584;
+  --wine:#8C4B5B;
+  --gold:#C6A15B;
+  --gold-soft:#E9D9B6;
+  --sage:#9FB08E;
+  --sage-soft:#DCE6D2;
+  --lavender:#B9A6CC;
+  --lavender-soft:#E7DEF0;
+  --ink:#3E2E33;
+  --ink-soft:#7C6A6E;
+  --line:rgba(140,75,91,0.12);
+  --shadow:0 10px 30px -12px rgba(140,75,91,0.25);
+  --radius:20px;
+  --radius-sm:12px;
+}
+[data-theme="dark"]{
+  --cream:#241B1F;
+  --cream-deep:#2C2126;
+  --card:#332529;
+  --ink:#F3E7E9;
+  --ink-soft:#C6ABB1;
+  --line:rgba(233,217,182,0.12);
+  --shadow:0 10px 30px -12px rgba(0,0,0,0.5);
+  --rose:#D98D96;
+  --rose-deep:#C97584;
+  --gold-soft:#4A3F30;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{
+  font-family:'Poppins',sans-serif;
+  background:
+    radial-gradient(circle at 90% -10%, var(--gold-soft) 0%, transparent 45%),
+    radial-gradient(circle at -10% 110%, var(--lavender-soft) 0%, transparent 45%),
+    var(--cream);
+  color:var(--ink);
+  min-height:100vh;
+  transition:background .4s ease, color .4s ease;
+}
+h1,h2,h3,.serif{font-family:'Cormorant Garamond', serif;}
+button{font-family:inherit; cursor:pointer;}
+.app{display:flex; min-height:100vh;}
+
+/* ---------- Sidebar ---------- */
+.sidebar{
+  width:230px; flex-shrink:0; padding:32px 20px;
+  display:flex; flex-direction:column; gap:6px;
+  border-right:1px solid var(--line);
+}
+.brand{display:flex; align-items:center; gap:10px; margin-bottom:34px; padding:0 8px;}
+.brand-mark{width:34px; height:34px;}
+.brand-name{font-family:'Cormorant Garamond',serif; font-size:24px; font-weight:600; letter-spacing:.3px;}
+.nav-btn{
+  display:flex; align-items:center; gap:12px;
+  padding:12px 14px; border:none; background:transparent; border-radius:14px;
+  color:var(--ink-soft); font-size:14.5px; font-weight:500; text-align:left;
+  transition:all .25s ease;
+}
+.nav-btn svg{width:18px; height:18px; flex-shrink:0;}
+.nav-btn:hover{background:var(--cream-deep); color:var(--ink);}
+.nav-btn.active{background:linear-gradient(135deg, var(--rose), var(--rose-deep)); color:#fff; box-shadow:var(--shadow);}
+.sidebar-footer{margin-top:auto; display:flex; flex-direction:column; gap:10px;}
+.theme-toggle{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:10px 14px; border-radius:14px; background:var(--cream-deep); border:1px solid var(--line);
+  font-size:13px; color:var(--ink-soft);
+}
+.switch{position:relative; width:38px; height:20px; background:var(--rose-deep); border-radius:20px; cursor:pointer; flex-shrink:0;}
+.switch::after{content:''; position:absolute; top:2px; left:2px; width:16px; height:16px; background:#fff; border-radius:50%; transition:transform .25s ease;}
+[data-theme="dark"] .switch::after{transform:translateX(18px);}
+
+/* ---------- Main ---------- */
+.main{flex:1; padding:32px 40px 60px; max-width:1180px; margin:0 auto; width:100%;}
+.topbar{display:flex; align-items:center; justify-content:space-between; margin-bottom:28px; flex-wrap:wrap; gap:14px;}
+.topbar h1{font-size:30px; font-weight:600;}
+.topbar p{color:var(--ink-soft); font-size:13.5px; margin-top:2px;}
+.btn{
+  border:none; border-radius:14px; padding:11px 20px; font-size:13.5px; font-weight:600;
+  display:inline-flex; align-items:center; gap:8px; transition:all .2s ease;
+}
+.btn-primary{background:linear-gradient(135deg, var(--rose), var(--rose-deep)); color:#fff; box-shadow:var(--shadow);}
+.btn-primary:hover{transform:translateY(-2px);}
+.btn-ghost{background:var(--card); color:var(--ink); border:1px solid var(--line);}
+.btn-ghost:hover{border-color:var(--rose-deep);}
+
+.grid{display:grid; grid-template-columns:1fr 1fr; gap:22px;}
+.grid-3{display:grid; grid-template-columns:repeat(3,1fr); gap:18px;}
+.card{
+  background:var(--card); border-radius:var(--radius); padding:26px;
+  border:1px solid var(--line); box-shadow:var(--shadow);
+}
+.card h3{font-size:19px; font-weight:600; margin-bottom:4px;}
+.muted{color:var(--ink-soft); font-size:13px;}
+
+/* ---------- Cycle Wheel (signature element) ---------- */
+.wheel-card{display:flex; align-items:center; gap:34px; flex-wrap:wrap;}
+.wheel-wrap{position:relative; width:230px; height:230px; flex-shrink:0;}
+.wheel-center{
+  position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  text-align:center; pointer-events:none;
+}
+.wheel-day{font-family:'Cormorant Garamond',serif; font-size:44px; font-weight:600; line-height:1;}
+.wheel-phase{font-size:12px; letter-spacing:1.5px; text-transform:uppercase; color:var(--ink-soft); margin-top:4px;}
+.wheel-info{flex:1; min-width:220px;}
+.wheel-info .phase-title{font-size:22px; font-weight:600; margin-bottom:6px;}
+.wheel-info .phase-desc{color:var(--ink-soft); font-size:13.5px; line-height:1.6; margin-bottom:16px;}
+.legend{display:flex; gap:14px; flex-wrap:wrap;}
+.legend-item{display:flex; align-items:center; gap:6px; font-size:12px; color:var(--ink-soft);}
+.legend-dot{width:9px; height:9px; border-radius:50%;}
+
+/* ---------- Stat pills ---------- */
+.stat-pill{padding:20px;}
+.stat-pill .stat-num{font-family:'Cormorant Garamond',serif; font-size:34px; font-weight:600;}
+.stat-pill .stat-label{font-size:12px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:1px; margin-top:2px;}
+
+/* ---------- Calendar ---------- */
+.cal-header{display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;}
+.cal-nav{display:flex; gap:8px; align-items:center;}
+.cal-nav button{background:var(--cream-deep); border:none; width:32px; height:32px; border-radius:10px; font-size:15px; color:var(--ink);}
+.cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:6px;}
+.cal-dow{text-align:center; font-size:11px; color:var(--ink-soft); text-transform:uppercase; letter-spacing:.5px; padding-bottom:6px;}
+.cal-day{
+  aspect-ratio:1; border-radius:12px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  font-size:13px; cursor:pointer; position:relative; border:1px solid transparent; transition:all .2s ease;
+  background:var(--cream-deep);
+}
+.cal-day:hover{border-color:var(--rose-deep);}
+.cal-day.empty{background:transparent; cursor:default;}
+.cal-day.empty:hover{border-color:transparent;}
+.cal-day.today{border:2px solid var(--gold);}
+.cal-day.period{background:linear-gradient(135deg, var(--rose), var(--rose-deep)); color:#fff;}
+.cal-day.predicted-period{background:repeating-linear-gradient(135deg, var(--rose) 0 6px, transparent 6px 12px); border:1px dashed var(--rose-deep); color:var(--wine);}
+.cal-day.fertile{background:var(--sage-soft); color:var(--ink);}
+.cal-day.ovulation{background:var(--sage); color:#fff;}
+.cal-day.ovulation::after{content:'✦'; font-size:9px; position:absolute; bottom:3px;}
+.cal-day .dot-row{display:flex; gap:2px; margin-top:2px;}
+.cal-day .mini-dot{width:4px; height:4px; border-radius:50%; background:var(--gold);}
+
+/* ---------- Log Modal ---------- */
+.modal-overlay{
+  position:fixed; inset:0; background:rgba(62,46,51,.45); backdrop-filter:blur(3px);
+  display:none; align-items:center; justify-content:center; z-index:100; padding:20px;
+}
+.modal-overlay.open{display:flex;}
+.modal{
+  background:var(--card); border-radius:var(--radius); padding:30px; width:100%; max-width:520px;
+  max-height:88vh; overflow-y:auto; box-shadow:var(--shadow);
+}
+.modal-head{display:flex; align-items:center; justify-content:space-between; margin-bottom:18px;}
+.modal-close{background:var(--cream-deep); border:none; width:30px; height:30px; border-radius:50%; font-size:15px;}
+.field{margin-bottom:18px;}
+.field label{font-size:12.5px; font-weight:600; text-transform:uppercase; letter-spacing:.5px; color:var(--ink-soft); display:block; margin-bottom:8px;}
+input[type="date"], textarea{
+  width:100%; padding:11px 13px; border-radius:12px; border:1px solid var(--line); background:var(--cream-deep);
+  color:var(--ink); font-family:inherit; font-size:13.5px;
+}
+textarea{resize:vertical; min-height:70px;}
+.chip-row{display:flex; flex-wrap:wrap; gap:8px;}
+.chip{
+  padding:8px 14px; border-radius:20px; border:1px solid var(--line); background:var(--cream-deep);
+  font-size:12.5px; color:var(--ink-soft); transition:all .2s ease; user-select:none;
+}
+.chip.selected{background:linear-gradient(135deg, var(--rose), var(--rose-deep)); color:#fff; border-color:transparent;}
+.flow-row{display:flex; gap:8px;}
+.flow-chip{flex:1; text-align:center;}
+.modal-actions{display:flex; gap:10px; margin-top:22px;}
+.modal-actions .btn{flex:1; justify-content:center;}
+
+/* ---------- Insights ---------- */
+.bar-chart{display:flex; align-items:flex-end; gap:10px; height:150px; margin-top:16px;}
+.bar-col{flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:6px; height:100%;}
+.bar{width:70%; border-radius:8px 8px 4px 4px; background:linear-gradient(180deg, var(--rose), var(--rose-deep)); min-height:6px; transition:height .5s ease;}
+.bar-label{font-size:10.5px; color:var(--ink-soft);}
+.symptom-freq{display:flex; flex-direction:column; gap:12px; margin-top:14px;}
+.freq-row{display:flex; align-items:center; gap:12px; font-size:13px;}
+.freq-label{width:110px; flex-shrink:0; color:var(--ink-soft);}
+.freq-track{flex:1; height:8px; background:var(--cream-deep); border-radius:6px; overflow:hidden;}
+.freq-fill{height:100%; background:linear-gradient(90deg, var(--lavender), var(--rose-deep)); border-radius:6px;}
+.freq-count{width:24px; text-align:right; font-size:12px; color:var(--ink-soft);}
+
+/* ---------- Journal ---------- */
+.journal-entry{padding:18px; border-radius:16px; background:var(--cream-deep); margin-bottom:12px; border:1px solid var(--line);}
+.journal-entry .je-date{font-size:12px; color:var(--gold); font-weight:600; text-transform:uppercase; letter-spacing:.5px; margin-bottom:6px;}
+.journal-entry .je-text{font-size:13.5px; line-height:1.6;}
+.journal-entry .je-tags{display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;}
+.je-tag{font-size:10.5px; padding:3px 9px; border-radius:10px; background:var(--card); color:var(--ink-soft);}
+.empty-state{text-align:center; padding:50px 20px; color:var(--ink-soft);}
+.empty-state svg{width:56px; height:56px; margin-bottom:14px; opacity:.5;}
+
+/* ---------- Settings ---------- */
+.settings-row{display:flex; align-items:center; justify-content:space-between; padding:16px 0; border-bottom:1px solid var(--line);}
+.settings-row:last-child{border-bottom:none;}
+.settings-row .s-title{font-size:14px; font-weight:500;}
+.settings-row .s-desc{font-size:12px; color:var(--ink-soft); margin-top:2px;}
+.stepper{display:flex; align-items:center; gap:12px; background:var(--cream-deep); border-radius:12px; padding:6px 10px;}
+.stepper button{background:var(--card); border:none; width:26px; height:26px; border-radius:8px; font-size:14px;}
+.toast{
+  position:fixed; bottom:26px; left:50%; transform:translateX(-50%) translateY(100px); opacity:0;
+  background:var(--wine); color:#fff; padding:13px 24px; border-radius:14px; font-size:13.5px;
+  box-shadow:var(--shadow); transition:all .35s cubic-bezier(.34,1.56,.64,1); z-index:200;
+}
+.toast.show{transform:translateX(-50%) translateY(0); opacity:1;}
+
+.view{display:none; animation:fadeIn .35s ease;}
+.view.active{display:block;}
+@keyframes fadeIn{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+
+@media(max-width:880px){
+  .app{flex-direction:column;}
+  .sidebar{width:100%; flex-direction:row; align-items:center; padding:16px 18px; overflow-x:auto; border-right:none; border-bottom:1px solid var(--line);}
+  .brand{margin-bottom:0;}
+  .nav-btn span{display:none;}
+  .sidebar-footer{margin-top:0; margin-left:auto; flex-direction:row;}
+  .theme-toggle span{display:none;}
+  .main{padding:22px 18px 50px;}
+  .grid{grid-template-columns:1fr;}
+  .grid-3{grid-template-columns:1fr;}
+  .wheel-card{flex-direction:column; text-align:center;}
+  .wheel-info{text-align:left;}
+}
+@media (prefers-reduced-motion: reduce){
+  *{animation:none !important; transition:none !important;}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 40 40" fill="none">
+        <path d="M20 6C20 6 11 14 11 22C11 27.5 15 32 20 32C25 32 29 27.5 29 22C29 14 20 6 20 6Z" fill="url(#g1)"/>
+        <defs><linearGradient id="g1" x1="11" y1="6" x2="29" y2="32"><stop stop-color="#E8A9AE"/><stop offset="1" stop-color="#C6A15B"/></linearGradient></defs>
+      </svg>
+      <span class="brand-name">Bloomcycle</span>
+    </div>
+    <button class="nav-btn active" data-view="dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+      <span>Dashboard</span>
+    </button>
+    <button class="nav-btn" data-view="calendar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4"/></svg>
+      <span>Calendar</span>
+    </button>
+    <button class="nav-btn" data-view="insights">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19V9M12 19V4M20 19v-6"/></svg>
+      <span>Insights</span>
+    </button>
+    <button class="nav-btn" data-view="journal">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 4h13a2 2 0 0 1 2 2v14l-3-2-3 2-3-2-3 2-3-2V6a2 2 0 0 1 2-2z"/></svg>
+      <span>Journal</span>
+    </button>
+    <button class="nav-btn" data-view="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09A1.65 1.65 0 0 0 15 4.6a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Settings</span>
+    </button>
+    <div class="sidebar-footer">
+      <div class="theme-toggle">
+        <span>Dark mode</span>
+        <div class="switch" id="themeSwitch"></div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- DASHBOARD -->
+    <section class="view active" id="view-dashboard">
+      <div class="topbar">
+        <div>
+          <h1>Good to see you</h1>
+          <p id="todayDate"></p>
+        </div>
+        <button class="btn btn-primary" onclick="openLogModal()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>
+          Log today
+        </button>
+      </div>
+
+      <div class="card wheel-card" style="margin-bottom:22px;">
+        <div class="wheel-wrap">
+          <svg viewBox="0 0 230 230" width="230" height="230" id="wheelSvg"></svg>
+          <div class="wheel-center">
+            <div class="wheel-day" id="wheelDay">1</div>
+            <div class="wheel-phase" id="wheelPhaseLabel">Cycle Day</div>
+          </div>
+        </div>
+        <div class="wheel-info">
+          <div class="phase-title" id="phaseTitle">Menstrual Phase</div>
+          <div class="phase-desc" id="phaseDesc">Your body is shedding the uterine lining. Rest, hydrate, and be gentle with yourself.</div>
+          <div class="legend">
+            <div class="legend-item"><span class="legend-dot" style="background:linear-gradient(135deg,var(--rose),var(--rose-deep));"></span>Period</div>
+            <div class="legend-item"><span class="legend-dot" style="background:var(--sage-soft);"></span>Fertile window</div>
+            <div class="legend-item"><span class="legend-dot" style="background:var(--sage);"></span>Ovulation</div>
+            <div class="legend-item"><span class="legend-dot" style="background:var(--cream-deep); border:1px solid var(--line);"></span>Other days</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:22px;">
+        <div class="card stat-pill">
+          <div class="stat-num" id="statNextPeriod">—</div>
+          <div class="stat-label">Days until next period</div>
+        </div>
+        <div class="card stat-pill">
+          <div class="stat-num" id="statCycleLen">28</div>
+          <div class="stat-label">Avg. cycle length</div>
+        </div>
+        <div class="card stat-pill">
+          <div class="stat-num" id="statFertile">—</div>
+          <div class="stat-label">Fertile window</div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h3>Recent symptoms</h3>
+          <p class="muted" style="margin-bottom:14px;">From your last few logs</p>
+          <div id="recentSymptoms" class="chip-row"></div>
+        </div>
+        <div class="card">
+          <h3>This month at a glance</h3>
+          <p class="muted" style="margin-bottom:14px;">Predicted period &amp; fertile days</p>
+          <div id="miniCalendar" class="cal-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CALENDAR -->
+    <section class="view" id="view-calendar">
+      <div class="topbar">
+        <div>
+          <h1>Calendar</h1>
+          <p>Tap a day to log or view details</p>
+        </div>
+        <button class="btn btn-primary" onclick="openLogModal()">+ Log entry</button>
+      </div>
+      <div class="card">
+        <div class="cal-header">
+          <h3 id="calMonthLabel">August 2026</h3>
+          <div class="cal-nav">
+            <button onclick="changeMonth(-1)">‹</button>
+            <button onclick="goToday()" style="width:auto; padding:0 12px; font-size:12px;">Today</button>
+            <button onclick="changeMonth(1)">›</button>
+          </div>
+        </div>
+        <div class="cal-grid" id="calDow"></div>
+        <div class="cal-grid" id="calGrid" style="margin-top:6px;"></div>
+      </div>
+    </section>
+
+    <!-- INSIGHTS -->
+    <section class="view" id="view-insights">
+      <div class="topbar">
+        <div><h1>Insights</h1><p>Patterns from your logged cycles</p></div>
+      </div>
+      <div class="grid" style="margin-bottom:22px;">
+        <div class="card">
+          <h3>Cycle length history</h3>
+          <p class="muted">Days between period start dates</p>
+          <div class="bar-chart" id="cycleBarChart"></div>
+        </div>
+        <div class="card">
+          <h3>Period length history</h3>
+          <p class="muted">Days of flow per cycle</p>
+          <div class="bar-chart" id="periodBarChart"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Most common symptoms</h3>
+        <p class="muted">Frequency across all logged entries</p>
+        <div class="symptom-freq" id="symptomFreq"></div>
+      </div>
+    </section>
+
+    <!-- JOURNAL -->
+    <section class="view" id="view-journal">
+      <div class="topbar">
+        <div><h1>Journal</h1><p>Your notes, thoughts &amp; reflections</p></div>
+        <button class="btn btn-primary" onclick="openLogModal()">+ New entry</button>
+      </div>
+      <div id="journalList"></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="view" id="view-settings">
+      <div class="topbar"><div><h1>Settings</h1><p>Personalize your tracker</p></div></div>
+      <div class="card" style="margin-bottom:18px;">
+        <div class="settings-row">
+          <div><div class="s-title">Average cycle length</div><div class="s-desc">Used to predict future periods</div></div>
+          <div class="stepper"><button onclick="adjustSetting('cycleLength',-1)">−</button><span id="cycleLengthVal">28</span><button onclick="adjustSetting('cycleLength',1)">+</button></div>
+        </div>
+        <div class="settings-row">
+          <div><div class="s-title">Average period length</div><div class="s-desc">Typical number of flow days</div></div>
+          <div class="stepper"><button onclick="adjustSetting('periodLength',-1)">−</button><span id="periodLengthVal">5</span><button onclick="adjustSetting('periodLength',1)">+</button></div>
+        </div>
+        <div class="settings-row">
+          <div><div class="s-title">Luteal phase length</div><div class="s-desc">Days from ovulation to next period</div></div>
+          <div class="stepper"><button onclick="adjustSetting('lutealLength',-1)">−</button><span id="lutealLengthVal">14</span><button onclick="adjustSetting('lutealLength',1)">+</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="settings-row">
+          <div><div class="s-title">Export your data</div><div class="s-desc">Download a JSON backup of everything you've logged</div></div>
+          <button class="btn btn-ghost" onclick="exportData()">Export</button>
+        </div>
+        <div class="settings-row">
+          <div><div class="s-title">Import backup</div><div class="s-desc">Restore data from a previously exported file</div></div>
+          <label class="btn btn-ghost" style="cursor:pointer;">Import<input type="file" accept=".json" style="display:none;" onchange="importData(event)"></label>
+        </div>
+        <div class="settings-row">
+          <div><div class="s-title">Clear all data</div><div class="s-desc">Permanently erase every logged entry on this device</div></div>
+          <button class="btn btn-ghost" style="color:var(--wine);" onclick="clearAllData()">Clear</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- LOG MODAL -->
+<div class="modal-overlay" id="logModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Log an entry</h3>
+      <button class="modal-close" onclick="closeLogModal()">✕</button>
+    </div>
+    <div class="field">
+      <label>Date</label>
+      <input type="date" id="logDate">
+    </div>
+    <div class="field">
+      <label>Flow</label>
+      <div class="flow-row">
+        <div class="chip flow-chip" data-flow="none">None</div>
+        <div class="chip flow-chip" data-flow="light">Light</div>
+        <div class="chip flow-chip" data-flow="medium">Medium</div>
+        <div class="chip flow-chip" data-flow="heavy">Heavy</div>
+      </div>
+    </div>
+    <div class="field">
+      <label>Symptoms</label>
+      <div class="chip-row" id="symptomChips">
+        <div class="chip" data-symptom="Cramps">Cramps</div>
+        <div class="chip" data-symptom="Headache">Headache</div>
+        <div class="chip" data-symptom="Bloating">Bloating</div>
+        <div class="chip" data-symptom="Fatigue">Fatigue</div>
+        <div class="chip" data-symptom="Acne">Acne</div>
+        <div class="chip" data-symptom="Tender breasts">Tender breasts</div>
+        <div class="chip" data-symptom="Backache">Backache</div>
+        <div class="chip" data-symptom="Nausea">Nausea</div>
+        <div class="chip" data-symptom="Cravings">Cravings</div>
+        <div class="chip" data-symptom="Insomnia">Insomnia</div>
+      </div>
+    </div>
+    <div class="field">
+      <label>Mood</label>
+      <div class="chip-row" id="moodChips">
+        <div class="chip" data-mood="Happy">🙂 Happy</div>
+        <div class="chip" data-mood="Calm">😌 Calm</div>
+        <div class="chip" data-mood="Energetic">⚡ Energetic</div>
+        <div class="chip" data-mood="Irritable">😤 Irritable</div>
+        <div class="chip" data-mood="Anxious">😟 Anxious</div>
+        <div class="chip" data-mood="Sad">😔 Sad</div>
+      </div>
+    </div>
+    <div class="field">
+      <label>Notes</label>
+      <textarea id="logNotes" placeholder="How are you feeling today? Anything you want to remember..."></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeLogModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveLog()">Save entry</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------------- STATE ---------------- */
+const STORE_KEY='bloomcycle_data_v1';
+let state = loadState();
+let calCursor = new Date();
+let selectedFlow = 'none';
+let selectedSymptoms = new Set();
+let selectedMood = null;
+let editingDate = null;
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return { settings:{cycleLength:28, periodLength:5, lutealLength:14}, logs:{}, theme:'light' };
+}
+function saveState(){ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+
+/* ---------------- THEME ---------------- */
+function applyTheme(){
+  document.documentElement.setAttribute('data-theme', state.theme==='dark' ? 'dark':'light');
+}
+document.getElementById('themeSwitch').addEventListener('click', ()=>{
+  state.theme = state.theme==='dark' ? 'light':'dark';
+  applyTheme(); saveState();
+});
+applyTheme();
+
+/* ---------------- NAV ---------------- */
+document.querySelectorAll('.nav-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('view-'+btn.dataset.view).classList.add('active');
+    if(btn.dataset.view==='calendar') renderCalendar();
+    if(btn.dataset.view==='insights') renderInsights();
+    if(btn.dataset.view==='journal') renderJournal();
+  });
+});
+
+/* ---------------- DATE HELPERS ---------------- */
+function fmtISO(d){ return d.toISOString().slice(0,10); }
+function todayISO(){ return fmtISO(new Date()); }
+function parseISO(s){ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); }
+function daysBetween(a,b){ return Math.round((parseISO(b)-parseISO(a))/86400000); }
+
+function getPeriodStarts(){
+  // dates where flow is logged and previous day had no/none flow -> treat as start of period
+  const flowDates = Object.keys(state.logs).filter(d=>state.logs[d].flow && state.logs[d].flow!=='none').sort();
+  const starts=[];
+  flowDates.forEach(d=>{
+    const prev = fmtISO(new Date(parseISO(d).getTime()-86400000));
+    if(!flowDates.includes(prev)) starts.push(d);
+  });
+  return starts;
+}
+function getPeriodRuns(){
+  const flowDates = Object.keys(state.logs).filter(d=>state.logs[d].flow && state.logs[d].flow!=='none').sort();
+  const runs=[]; let cur=null;
+  flowDates.forEach(d=>{
+    const prev = fmtISO(new Date(parseISO(d).getTime()-86400000));
+    if(cur && cur.dates.includes(prev)){ cur.dates.push(d); }
+    else{ cur={dates:[d]}; runs.push(cur); }
+  });
+  return runs;
+}
+
+function getLastPeriodStart(){
+  const starts = getPeriodStarts();
+  return starts.length ? starts[starts.length-1] : null;
+}
+
+function predictedNextPeriod(){
+  const last = getLastPeriodStart();
+  const cl = state.settings.cycleLength;
+  if(!last) return null;
+  return fmtISO(new Date(parseISO(last).getTime() + cl*86400000));
+}
+
+function cycleInfo(){
+  const last = getLastPeriodStart();
+  const cl = state.settings.cycleLength, pl = state.settings.periodLength, ll = state.settings.lutealLength;
+  if(!last){
+    return {day:1, phase:'menstrual', nextPeriodIn:null, ovulationDay: cl-ll, fertileStart:null, fertileEnd:null};
+  }
+  const today = todayISO();
+  let dayNum = daysBetween(last, today) % cl;
+  if(dayNum<0) dayNum += cl;
+  dayNum += 1;
+  const ovulationDay = cl - ll;
+  let phase='menstrual';
+  if(dayNum <= pl) phase='menstrual';
+  else if(dayNum < ovulationDay-4) phase='follicular';
+  else if(dayNum <= ovulationDay+1) phase='ovulation';
+  else phase='luteal';
+  const next = predictedNextPeriod();
+  const nextPeriodIn = next ? daysBetween(today, next) : null;
+  const fertileStartDate = fmtISO(new Date(parseISO(last).getTime() + (ovulationDay-5)*86400000));
+  const fertileEndDate = fmtISO(new Date(parseISO(last).getTime() + (ovulationDay+1)*86400000));
+  return {day:dayNum, phase, nextPeriodIn, ovulationDay, fertileStart:fertileStartDate, fertileEnd:fertileEndDate, cycleLen:cl};
+}
+
+const PHASE_INFO = {
+  menstrual:{title:'Menstrual Phase', desc:"Your body is shedding the uterine lining. Rest, hydrate, and be gentle with yourself.", color:'var(--rose-deep)'},
+  follicular:{title:'Follicular Phase', desc:'Estrogen is rising and energy is building. A great window for new projects and workouts.', color:'var(--gold)'},
+  ovulation:{title:'Ovulation Phase', desc:'You are likely at your most fertile. Energy and confidence often peak around now.', color:'var(--sage)'},
+  luteal:{title:'Luteal Phase', desc:'Progesterone rises then dips. Mood and appetite shifts are common as your period approaches.', color:'var(--lavender)'}
+};
+
+/* ---------------- WHEEL ---------------- */
+function renderWheel(){
+  const info = cycleInfo();
+  const cl = state.settings.cycleLength;
+  document.getElementById('wheelDay').textContent = info.day;
+  document.getElementById('wheelPhaseLabel').textContent = 'of '+cl+' days';
+  const p = PHASE_INFO[info.phase];
+  document.getElementById('phaseTitle').textContent = p.title;
+  document.getElementById('phaseDesc').textContent = p.desc;
+
+  const svg = document.getElementById('wheelSvg');
+  const r=100, cx=115, cy=115, stroke=16;
+  let segments = [];
+  const pl = state.settings.periodLength;
+  const ov = info.ovulationDay;
+  for(let d=1; d<=cl; d++){
+    let color = 'var(--cream-deep)';
+    if(d<=pl) color='url(#periodGrad)';
+    else if(d>=ov-5 && d<=ov+1) color = d===ov ? 'var(--sage)' : 'var(--sage-soft)';
+    segments.push(color);
+  }
+  let paths='';
+  const anglePer = 360/cl;
+  segments.forEach((color,i)=>{
+    const a1 = (i*anglePer - 90) * Math.PI/180;
+    const a2 = ((i+1)*anglePer - 90 - 2) * Math.PI/180;
+    const x1 = cx + r*Math.cos(a1), y1 = cy + r*Math.sin(a1);
+    const x2 = cx + r*Math.cos(a2), y2 = cy + r*Math.sin(a2);
+    const large = (anglePer>180)?1:0;
+    paths += `<path d="M ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2}" stroke="${color}" stroke-width="${stroke}" fill="none" stroke-linecap="round"/>`;
+  });
+  // marker for current day
+  const markerA = ((info.day-1)*anglePer - 90) * Math.PI/180;
+  const mx = cx + r*Math.cos(markerA), my = cy + r*Math.sin(markerA);
+  svg.innerHTML = `
+    <defs>
+      <linearGradient id="periodGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="var(--rose)"/><stop offset="100%" stop-color="var(--rose-deep)"/>
+      </linearGradient>
+    </defs>
+    ${paths}
+    <circle cx="${mx}" cy="${my}" r="7" fill="var(--card)" stroke="var(--gold)" stroke-width="3"/>
+  `;
+}
+
+/* ---------------- DASHBOARD STATS ---------------- */
+function renderDashboardStats(){
+  const info = cycleInfo();
+  document.getElementById('statNextPeriod').textContent = info.nextPeriodIn!==null ? Math.max(info.nextPeriodIn,0) : '—';
+  document.getElementById('statCycleLen').textContent = state.settings.cycleLength;
+  if(info.fertileStart){
+    const s = parseISO(info.fertileStart), e = parseISO(info.fertileEnd);
+    const opts={month:'short', day:'numeric'};
+    document.getElementById('statFertile').textContent = s.toLocaleDateString('en-US',opts)+'–'+e.toLocaleDateString('en-US',opts);
+  } else {
+    document.getElementById('statFertile').textContent = '—';
+  }
+
+  // recent symptoms
+  const dates = Object.keys(state.logs).sort().reverse().slice(0,5);
+  const symptomSet = new Set();
+  dates.forEach(d=> (state.logs[d].symptoms||[]).forEach(s=>symptomSet.add(s)));
+  const container = document.getElementById('recentSymptoms');
+  container.innerHTML='';
+  if(symptomSet.size===0){
+    container.innerHTML = '<p class="muted">No symptoms logged recently.</p>';
+  } else {
+    symptomSet.forEach(s=>{
+      const c = document.createElement('div');
+      c.className='chip selected'; c.textContent=s;
+      container.appendChild(c);
+    });
+  }
+
+  renderMiniCalendar();
+}
+
+function dayStatus(iso){
+  const log = state.logs[iso];
+  const info = cycleInfo();
+  let cls=[];
+  if(log && log.flow && log.flow!=='none') cls.push('period');
+  else {
+    const next = predictedNextPeriod();
+    if(next){
+      const pl = state.settings.periodLength;
+      const diff = daysBetween(next, iso);
+      if(diff>=0 && diff<pl) cls.push('predicted-period');
+    }
+  }
+  if(info.fertileStart && iso>=info.fertileStart && iso<=info.fertileEnd){
+    const ovIso = fmtISO(new Date(parseISO(info.fertileEnd).getTime()-86400000));
+    if(iso===ovIso) cls.push('ovulation'); else cls.push('fertile');
+  }
+  if(iso===todayISO()) cls.push('today');
+  return cls;
+}
+
+function renderMiniCalendar(){
+  const grid = document.getElementById('miniCalendar');
+  grid.innerHTML='';
+  const now = new Date();
+  const first = new Date(now.getFullYear(), now.getMonth(), 1);
+  const startPad = first.getDay();
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
+  ['S','M','T','W','T','F','S'].forEach(d=>{
+    const el=document.createElement('div'); el.className='cal-dow'; el.textContent=d; grid.appendChild(el);
+  });
+  for(let i=0;i<startPad;i++){ const e=document.createElement('div'); e.className='cal-day empty'; grid.appendChild(e); }
+  for(let d=1; d<=daysInMonth; d++){
+    const iso = fmtISO(new Date(now.getFullYear(), now.getMonth(), d));
+    const el = document.createElement('div');
+    el.className = 'cal-day ' + dayStatus(iso).join(' ');
+    el.innerHTML = `<span>${d}</span>`;
+    el.style.fontSize='11px';
+    el.onclick = ()=> openLogModal(iso);
+    grid.appendChild(el);
+  }
+}
+
+/* ---------------- FULL CALENDAR ---------------- */
+function renderCalendar(){
+  const dowEl = document.getElementById('calDow');
+  dowEl.innerHTML='';
+  ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(d=>{
+    const el=document.createElement('div'); el.className='cal-dow'; el.textContent=d; dowEl.appendChild(el);
+  });
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML='';
+  const y = calCursor.getFullYear(), m = calCursor.getMonth();
+  document.getElementById('calMonthLabel').textContent = calCursor.toLocaleDateString('en-US',{month:'long', year:'numeric'});
+  const first = new Date(y,m,1);
+  const startPad = first.getDay();
+  const daysInMonth = new Date(y,m+1,0).getDate();
+  for(let i=0;i<startPad;i++){ const e=document.createElement('div'); e.className='cal-day empty'; grid.appendChild(e); }
+  for(let d=1; d<=daysInMonth; d++){
+    const iso = fmtISO(new Date(y,m,d));
+    const el = document.createElement('div');
+    el.className = 'cal-day ' + dayStatus(iso).join(' ');
+    const hasNote = state.logs[iso] && state.logs[iso].notes;
+    el.innerHTML = `<span>${d}</span>` + (hasNote ? '<div class="dot-row"><div class="mini-dot"></div></div>':'');
+    el.onclick = ()=> openLogModal(iso);
+    grid.appendChild(el);
+  }
+}
+function changeMonth(n){ calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth()+n, 1); renderCalendar(); }
+function goToday(){ calCursor = new Date(); renderCalendar(); }
+
+/* ---------------- MODAL / LOGGING ---------------- */
+function openLogModal(iso){
+  editingDate = iso || todayISO();
+  document.getElementById('logDate').value = editingDate;
+  const existing = state.logs[editingDate] || {};
+  selectedFlow = existing.flow || 'none';
+  selectedSymptoms = new Set(existing.symptoms || []);
+  selectedMood = existing.mood || null;
+  document.getElementById('logNotes').value = existing.notes || '';
+
+  document.querySelectorAll('.flow-chip').forEach(c=> c.classList.toggle('selected', c.dataset.flow===selectedFlow));
+  document.querySelectorAll('#symptomChips .chip').forEach(c=> c.classList.toggle('selected', selectedSymptoms.has(c.dataset.symptom)));
+  document.querySelectorAll('#moodChips .chip').forEach(c=> c.classList.toggle('selected', c.dataset.mood===selectedMood));
+
+  document.getElementById('logModal').classList.add('open');
+}
+function closeLogModal(){ document.getElementById('logModal').classList.remove('open'); }
+
+document.querySelectorAll('.flow-chip').forEach(c=>{
+  c.addEventListener('click', ()=>{
+    selectedFlow = c.dataset.flow;
+    document.querySelectorAll('.flow-chip').forEach(x=>x.classList.remove('selected'));
+    c.classList.add('selected');
+  });
+});
+document.querySelectorAll('#symptomChips .chip').forEach(c=>{
+  c.addEventListener('click', ()=>{
+    const s = c.dataset.symptom;
+    if(selectedSymptoms.has(s)){ selectedSymptoms.delete(s); c.classList.remove('selected'); }
+    else{ selectedSymptoms.add(s); c.classList.add('selected'); }
+  });
+});
+document.querySelectorAll('#moodChips .chip').forEach(c=>{
+  c.addEventListener('click', ()=>{
+    selectedMood = (selectedMood===c.dataset.mood) ? null : c.dataset.mood;
+    document.querySelectorAll('#moodChips .chip').forEach(x=>x.classList.remove('selected'));
+    if(selectedMood) c.classList.add('selected');
+  });
+});
+
+function saveLog(){
+  const iso = document.getElementById('logDate').value || editingDate;
+  const notes = document.getElementById('logNotes').value.trim();
+  state.logs[iso] = {
+    flow: selectedFlow,
+    symptoms: Array.from(selectedSymptoms),
+    mood: selectedMood,
+    notes: notes
+  };
+  saveState();
+  closeLogModal();
+  showToast('Entry saved for '+ parseISO(iso).toLocaleDateString('en-US',{month:'short',day:'numeric'}));
+  refreshAll();
+}
+
+/* ---------------- INSIGHTS ---------------- */
+function renderInsights(){
+  const runs = getPeriodRuns();
+  const starts = runs.map(r=>r.dates[0]);
+  const cycleLens = [];
+  for(let i=1;i<starts.length;i++) cycleLens.push(daysBetween(starts[i-1], starts[i]));
+  const periodLens = runs.map(r=>r.dates.length);
+
+  const cbc = document.getElementById('cycleBarChart');
+  const pbc = document.getElementById('periodBarChart');
+  cbc.innerHTML=''; pbc.innerHTML='';
+  if(cycleLens.length===0){
+    cbc.innerHTML = '<p class="muted">Log a couple periods to see cycle trends.</p>';
+  } else {
+    const max = Math.max(...cycleLens, 35);
+    cycleLens.slice(-6).forEach((len,i)=>{
+      const col=document.createElement('div'); col.className='bar-col';
+      col.innerHTML = `<div class="bar" style="height:${(len/max*100)}%"></div><div class="bar-label">${len}d</div>`;
+      cbc.appendChild(col);
+    });
+  }
+  if(periodLens.length===0){
+    pbc.innerHTML = '<p class="muted">Log a period to see length trends.</p>';
+  } else {
+    const max = Math.max(...periodLens, 8);
+    periodLens.slice(-6).forEach((len)=>{
+      const col=document.createElement('div'); col.className='bar-col';
+      col.innerHTML = `<div class="bar" style="height:${(len/max*100)}%"></div><div class="bar-label">${len}d</div>`;
+      pbc.appendChild(col);
+    });
+  }
+
+  const freq = {};
+  Object.values(state.logs).forEach(l=> (l.symptoms||[]).forEach(s=> freq[s]=(freq[s]||0)+1));
+  const entries = Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const freqContainer = document.getElementById('symptomFreq');
+  freqContainer.innerHTML='';
+  if(entries.length===0){
+    freqContainer.innerHTML = '<p class="muted">No symptoms logged yet.</p>';
+  } else {
+    const max = entries[0][1];
+    entries.forEach(([name,count])=>{
+      const row = document.createElement('div'); row.className='freq-row';
+      row.innerHTML = `<div class="freq-label">${name}</div><div class="freq-track"><div class="freq-fill" style="width:${(count/max*100)}%"></div></div><div class="freq-count">${count}</div>`;
+      freqContainer.appendChild(row);
+    });
+  }
+}
+
+/* ---------------- JOURNAL ---------------- */
+function renderJournal(){
+  const list = document.getElementById('journalList');
+  const dates = Object.keys(state.logs).filter(d=> state.logs[d].notes || (state.logs[d].symptoms||[]).length || state.logs[d].mood).sort().reverse();
+  if(dates.length===0){
+    list.innerHTML = `<div class="card empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4h13a2 2 0 0 1 2 2v14l-3-2-3 2-3-2-3 2-3-2V6a2 2 0 0 1 2-2z"/></svg>
+      <div>No journal entries yet. Log a day to start writing your story.</div>
+    </div>`;
+    return;
+  }
+  list.innerHTML = dates.map(d=>{
+    const log = state.logs[d];
+    const dateStr = parseISO(d).toLocaleDateString('en-US',{weekday:'long', month:'long', day:'numeric', year:'numeric'});
+    const tags = [...(log.symptoms||[])];
+    if(log.mood) tags.unshift(log.mood);
+    if(log.flow && log.flow!=='none') tags.unshift(log.flow.charAt(0).toUpperCase()+log.flow.slice(1)+' flow');
+    return `<div class="journal-entry" onclick="openLogModal('${d}')">
+      <div class="je-date">${dateStr}</div>
+      <div class="je-text">${log.notes ? escapeHtml(log.notes) : '<span class="muted">No notes written.</span>'}</div>
+      <div class="je-tags">${tags.map(t=>`<span class="je-tag">${escapeHtml(t)}</span>`).join('')}</div>
+    </div>`;
+  }).join('');
+}
+function escapeHtml(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+/* ---------------- SETTINGS ---------------- */
+function refreshSettingsUI(){
+  document.getElementById('cycleLengthVal').textContent = state.settings.cycleLength;
+  document.getElementById('periodLengthVal').textContent = state.settings.periodLength;
+  document.getElementById('lutealLengthVal').textContent = state.settings.lutealLength;
+}
+function adjustSetting(key, delta){
+  const bounds = {cycleLength:[15,60], periodLength:[1,14], lutealLength:[7,20]};
+  let val = state.settings[key] + delta;
+  val = Math.max(bounds[key][0], Math.min(bounds[key][1], val));
+  state.settings[key] = val;
+  saveState();
+  refreshSettingsUI();
+  refreshAll();
+}
+function exportData(){
+  const blob = new Blob([JSON.stringify(state,null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'bloomcycle-backup-'+todayISO()+'.json';
+  a.click(); URL.revokeObjectURL(url);
+  showToast('Backup downloaded');
+}
+function importData(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const data = JSON.parse(reader.result);
+      if(data.settings && data.logs){
+        state = data; saveState(); applyTheme(); refreshSettingsUI(); refreshAll();
+        showToast('Backup restored');
+      } else { showToast("That file doesn't look like a valid backup"); }
+    }catch(err){ showToast('Could not read that file'); }
+  };
+  reader.readAsText(file);
+  e.target.value='';
+}
+function clearAllData(){
+  if(confirm('This will permanently erase every logged entry on this device. Continue?')){
+    state = { settings:state.settings, logs:{}, theme:state.theme };
+    saveState(); refreshAll();
+    showToast('All entries cleared');
+  }
+}
+
+/* ---------------- TOAST ---------------- */
+let toastTimer;
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> t.classList.remove('show'), 2600);
+}
+
+/* ---------------- INIT ---------------- */
+function refreshAll(){
+  renderWheel();
+  renderDashboardStats();
+  renderCalendar();
+  renderInsights();
+  renderJournal();
+}
+document.getElementById('todayDate').textContent = new Date().toLocaleDateString('en-US',{weekday:'long', month:'long', day:'numeric', year:'numeric'});
+refreshSettingsUI();
+refreshAll();
+</script>
+</body>
+</html>
